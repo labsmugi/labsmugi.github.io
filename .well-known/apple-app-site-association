@@ -2,11 +2,39 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["V25HUK75W5.com.mugilabs.wordmill"],
+        "appIDs": [
+          "V25HUK75W5.com.mugilabs.wordmill"
+        ],
         "components": [
-          { "/": "/wordmill/j", "comment": "League join page without the slash" },
-          { "/": "/wordmill/j/*", "comment": "League join page: /wordmill/j/?c=CODE (shared) and /wordmill/j/CODE" },
-          { "/": "/wordmill/", "?": { "join": "?*" }, "comment": "Wordmill 1.1 beta invitations: /wordmill/?join=CODE" }
+          {
+            "/": "/wordmill/j",
+            "comment": "League join page without the slash"
+          },
+          {
+            "/": "/wordmill/j/*",
+            "comment": "League join page: /wordmill/j/?c=CODE (shared) and /wordmill/j/CODE"
+          },
+          {
+            "/": "/wordmill/",
+            "?": {
+              "join": "?*"
+            },
+            "comment": "Wordmill 1.1 beta invitations: /wordmill/?join=CODE"
+          }
+        ]
+      },
+      {
+        "appIDs": [
+          "V25HUK75W5.com.mugilabs.ezan"
+        ],
+        "components": [
+          {
+            "/": "/ezan/hatim/*",
+            "?": {
+              "h": "?*"
+            },
+            "comment": "Ezan Vakti group hatim: /ezan/hatim/?h=<id>"
+          }
         ]
       }
     ]

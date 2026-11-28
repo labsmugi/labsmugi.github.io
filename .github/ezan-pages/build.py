@@ -31,6 +31,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import download  # noqa: E402
+import hatim_page  # noqa: E402
 from prayertimes import NAMES, hhmm, times  # noqa: E402
 import intl  # noqa: E402
 
@@ -557,6 +558,10 @@ def main():
     dl_path, dl_html = download.page()
     write(args.root, dl_path, dl_html)
     wanted.add(dl_path.strip("/"))
+    # The group-hatim page shared links open (not in the sitemap: private groups, noindex).
+    h_path, h_html = hatim_page.page()
+    write(args.root, h_path, h_html)
+    wanted.add(h_path.strip("/"))
 
     # After Ramadan 2027 is over the imsakiye pages stay up (they keep ranking for next year's
     # queries until RAMADAN_* above is moved to 2028).
