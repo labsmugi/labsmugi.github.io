@@ -3,8 +3,9 @@
    anonymous user (the web app's API key), so nobody needs an account or the app. Static file, not generated. */
 (function () {
   "use strict";
-  // Firebase web app of project ezan-db80c (key restricted to labsmugi.github.io). Empty = page shows an error.
-  var API_KEY = "";
+  // Firebase web app "Ezan web" of project ezan-db80c. A web API key is public by design (Firebase docs); access is
+  // decided by firestore.rules. Restrict it to https://labsmugi.github.io/* in Google Cloud Console → Credentials.
+  var API_KEY = "AIzaSyD_4qiBQlPl3K8eixlCjpDPxnII9--5I6U";
   var PROJECT = "ezan-db80c";
   var DOCS = "https://firestore.googleapis.com/v1/projects/" + PROJECT + "/databases/(default)/documents/hatims/";
   var ID_RE = /^[a-km-np-z2-9]{12}$/;
