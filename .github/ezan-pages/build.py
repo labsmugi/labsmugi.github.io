@@ -397,6 +397,7 @@ def ramadan_page(p, prov, today):
 <p><b>İmsak</b> sütunu sahurun bittiği, orucun başladığı saattir; yemeyi birkaç dakika önce bırakmak ihtiyatlıdır.
 <b>Akşam</b> sütunu iftar saatidir. Teravih namazı yatsı namazından sonra kılınır.</p>
 <p><a href="{place_path}">{e(name)} günlük namaz vakitleri →</a></p>
+<p><a href="{TOOL_PATH}">İşletmenizin adıyla {e(name)} imsakiyesi bastırın (ücretsiz) →</a></p>
 </section>
 {faq_body}"""
     return path, page(path, title, desc, body, crumbs, today.isoformat(), faq_head)
@@ -422,6 +423,7 @@ def ramadan_index(provinces, today):
     body = f"""<h1>Ramazan İmsakiyesi {RAMADAN_YEAR}</h1>
 <p class="lead">{RAMADAN_YEAR} Ramazan ayı 8 Şubat Pazartesi başlıyor, 8 Mart'ta son oruç tutuluyor; Ramazan Bayramı 9 Mart Salı.
 Kadir Gecesi 5 Mart akşamı. İlinizi seçin, sahur ve iftar saatlerini görün; il sayfalarından ilçenize geçebilirsiniz.</p>
+<p class="cta"><a class="btn" href="{TOOL_PATH}">İşletmenize özel imsakiye hazırlayın (ücretsiz, baskıya hazır) →</a></p>
 <ul class="grid big">{items}</ul>"""
     title = f"Ramazan İmsakiyesi {RAMADAN_YEAR} – 81 İl Sahur ve İftar Saatleri"
     desc = f"{RAMADAN_YEAR} Ramazan imsakiyesi: Türkiye'nin 81 ili ve ilçeleri için sahur (imsak) ve iftar saatleri. Ramazan 8 Şubat'ta başlıyor."
@@ -429,10 +431,66 @@ Kadir Gecesi 5 Mart akşamı. İlinizi seçin, sahur ve iftar saatlerini görün
     return path, page(path, title, desc, body, crumbs, today.isoformat())
 
 
+# ---------------------------------------------------------------- printable imsakiye for businesses
+
+TOOL_PATH = f"{BASE}imsakiye-hazirla/"
+DATA_PATH = f"{BASE}data/{RAMADAN_SLUG}/"
+
+
+def ramadan_data(prov):
+    """One JSON per province for the imsakiye tool: centre first, then districts (A–Z)."""
+    places = [{"name": f"{prov['name']} (merkez)", "slug": prov["slug"],
+               "rows": [" ".join(r["times"]) for r in ramadan_rows(prov["lat"], prov["lon"])]}]
+    for d in sorted(prov["districts"], key=lambda d: tr_key(d["name"])):
+        places.append({"name": d["name"], "slug": d["slug"],
+                       "rows": [" ".join(r["times"]) for r in ramadan_rows(d["lat"], d["lon"])]})
+    return json.dumps({"il": prov["name"], "start": RAMADAN_START.isoformat(), "days": RAMADAN_DAYS,
+                       "kadir": KADIR_EVENING.isoformat(), "bayram": BAYRAM.isoformat(), "places": places},
+                      ensure_ascii=False, separators=(",", ":"))
+
+
+def tool_page(provinces, today):
+    path = TOOL_PATH
+    options = "".join(f'<option value="{e(p["slug"])}">{e(p["name"])}</option>'
+                      for p in sorted(provinces, key=lambda p: tr_key(p["name"])))
+    body = f"""<h1>İşletmenize özel Ramazan imsakiyesi {RAMADAN_YEAR}</h1>
+<p class="lead">Bakkal, eczane, fırın, market, dernek ya da cami: adınızı yazın, il ve ilçenizi seçin, baskıya hazır imsakiyeniz
+hemen hazır. Ücretsiz, kayıt yok, logo ya da filigran yok. Müşterilerinize dağıtabilir, vitrininize asabilirsiniz.</p>
+<form class="tool" id="tool" onsubmit="return false">
+<label>İşletme adı<input id="biz" maxlength="40" placeholder="Örn. Yıldız Eczanesi" autocomplete="organization"></label>
+<label>Alt satır <small>(isteğe bağlı: adres, telefon)</small><input id="sub" maxlength="70" placeholder="Örn. Cumhuriyet Cad. No: 12 · 0212 000 00 00"></label>
+<label>İl<select id="il"><option value="">İl seçin</option>{options}</select></label>
+<label>İlçe<select id="ilce" disabled><option value="">Önce il seçin</option></select></label>
+<fieldset><legend>Baskı</legend>
+<label class="opt"><input type="radio" name="size" value="a5" checked> A5 (bir A4'e 2 adet, ortadan kesin)</label>
+<label class="opt"><input type="radio" name="size" value="a4"> A4 (tek, vitrin için)</label>
+<label class="opt"><input type="checkbox" id="bw"> Siyah-beyaz (fotokopiye uygun)</label>
+</fieldset>
+<p><button class="btn" id="print" type="button" disabled>Yazdır / PDF olarak kaydet</button></p>
+<p class="small" id="hint">Yazdırma penceresinde "PDF olarak kaydet"i seçip dosyayı matbaaya da gönderebilirsiniz. Kenar boşluklarını "Yok" ya da "Varsayılan" yapın.</p>
+</form>
+<div class="preview" id="preview" aria-live="polite"></div>
+<section class="info"><h2>Sık sorulanlar</h2>
+<h3>Vakitler nereden geliyor?</h3><p>Diyanet İşleri Başkanlığı'nın kullandığı hesap usulüyle (imsak 18°, yatsı 17°, temkin payları) hesaplanır; resmî takvimle karşılaştırıldığında vakitlerin büyük çoğunluğu aynı dakikadır, kalanlarda en fazla 1 dakika fark olur.</p>
+<h3>Ücretli mi, bir şart var mı?</h3><p>Hayır. İstediğiniz kadar basıp dağıtabilirsiniz. Kartın altındaki karekod, ezan vaktinde bildirim veren ücretsiz Ezan Vakti uygulamasına gider.</p>
+<h3>Matbaada bastırabilir miyim?</h3><p>Evet: "PDF olarak kaydet" ile aldığınız dosya vektördür, her boyutta net basılır.</p>
+</section>
+<script src="{BASE}vendor/qrcode-1.4.4.js" defer></script>
+<script src="{BASE}imsakiye-hazirla.js" defer></script>"""
+    title = f"İşletmeye Özel Ramazan İmsakiyesi {RAMADAN_YEAR} – Ücretsiz, Baskıya Hazır"
+    desc = (f"Bakkal, eczane, market, dernek ve camiler için ücretsiz {RAMADAN_YEAR} Ramazan imsakiyesi: işletme adınızı yazın, "
+            f"il ve ilçenizi seçin, A5 veya A4 olarak yazdırın ya da PDF kaydedin.")
+    crumbs = [("Namaz Vakitleri", BASE), (f"İmsakiye {RAMADAN_YEAR}", f"{BASE}{RAMADAN_SLUG}/"), ("İşletmeye özel", path)]
+    return path, page(path, title, desc, body, crumbs, today.isoformat())
+
+
 # ---------------------------------------------------------------- output
 
 def write(root, url_path, content):
-    path = os.path.join(root, url_path.strip("/"), "index.html")
+    write_file(os.path.join(root, url_path.strip("/"), "index.html"), content)
+
+
+def write_file(path, content):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if os.path.exists(path):
         with open(path, encoding="utf-8") as f:
@@ -480,6 +538,9 @@ def main():
 
     emit(index_page(provinces, stamp), core=True)
     emit(ramadan_index(provinces, stamp), core=True)
+    emit(tool_page(provinces, stamp), core=True)
+    for prov in provinces:  # Ramadan times don't depend on the month: written once, then unchanged.
+        write_file(os.path.join(args.root, DATA_PATH.strip("/"), f"{prov['slug']}.json"), ramadan_data(prov))
     for prov in provinces:
         emit(place_page(prov, None, None, first, stamp, provinces), core=True)
         emit(ramadan_page(prov, None, stamp), core=True)
