@@ -80,6 +80,44 @@ def qibla(lat, lon):
     return bearing, 6371 * 2 * math.asin(math.sqrt(h))
 
 
+def distance_km(a, b):
+    la1, lo1, la2, lo2 = map(math.radians, (a["lat"], a["lon"], b["lat"], b["lon"]))
+    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+    return 6371 * 2 * math.asin(math.sqrt(h))
+
+
+def loc(name):
+    """Turkish locative with apostrophe: İstanbul'da, Kars'ta, Bitlis'te, Ordu'da."""
+    low = name.replace("I", "ı").replace("İ", "i").lower()
+    vowel = next((c for c in reversed(low) if c in "aıoueiöüâîû"), "a")
+    a = "a" if vowel in "aıouâû" else "e"
+    d = "t" if low[-1] in "fsthşçkp" else "d"
+    return f"{name}'{d}{a}"
+
+
+def minutes(t):
+    h, m = t.split(":")
+    return int(h) * 60 + int(m)
+
+
+def duration(mins):
+    h, m = divmod(mins, 60)
+    return f"{h} saat {m} dakika" if m else f"{h} saat"
+
+
+def short_date(d):
+    return f"{d.day} {MONTHS[d.month - 1]}"
+
+
+def faq(items):
+    """Visible questions and answers plus the matching FAQPage JSON-LD (returns body, head)."""
+    body = "".join(f"<h3>{e(q)}</h3><p>{e(a)}</p>" for q, a in items)
+    ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+        {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in items]}
+    head = f'\n<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>'
+    return f'<section class="info faq"><h2>Sık sorulan sorular</h2>{body}</section>', head
+
+
 def compass(bearing):
     names = ["kuzey", "kuzeydoğu", "doğu", "güneydoğu", "güney", "güneybatı", "batı", "kuzeybatı"]
     return names[int((bearing + 22.5) // 45) % 8]
@@ -216,7 +254,69 @@ def ramadan_rows(lat, lon):
 
 # ---------------------------------------------------------------- pages
 
-def place_page(p, prov, siblings, first, today):
+def nearby_section(p, provinces, own_slug, first):
+    """The five nearest provinces with their sunset (iftar) time difference in mid-month."""
+    mid = first.replace(day=15)
+    here = minutes(day_times(mid, p["lat"], p["lon"])[4])
+    near = sorted((o for o in provinces if o["slug"] != own_slug), key=lambda o: distance_km(p, o))[:5]
+    items = []
+    for o in near:
+        t = day_times(mid, o["lat"], o["lon"])[4]
+        diff = minutes(t) - here
+        rel = "aynı dakika" if diff == 0 else (f"{diff} dk sonra" if diff > 0 else f"{-diff} dk önce")
+        items.append(f'<li><a href="{BASE}{o["slug"]}/">{e(o["name"])}</a> <small>akşam {t} · {rel} · '
+                     f'{distance_km(p, o):,.0f} km</small></li>'.replace(",", "."))
+    return (f'<section><h2>{e(p["name"])} yakınındaki iller</h2>'
+            f'<p class="small">{short_date(mid)} akşam ezanı, {e(p["name"])} ile karşılaştırmalı.</p>'
+            f'<ul class="near">{"".join(items)}</ul></section>')
+
+
+def place_faq(name, full, rows, bearing, month, lat, lon):
+    n = loc(name)
+    aksam = [(r["date"], r["times"][4]) for r in rows]
+    imsak = [(r["date"], r["times"][0]) for r in rows]
+    first, last = aksam[0], aksam[-1]
+    early, late = min(aksam, key=lambda x: minutes(x[1])), max(aksam, key=lambda x: minutes(x[1]))
+    fridays = [f"{short_date(r['date'])} {r['times'][2]}" for r in rows if r["date"].weekday() == 4]
+    ram = day_times(RAMADAN_START, lat, lon)
+    items = [
+        (f"{n} akşam ezanı saat kaçta?",
+         f"{month} ayında {full} için akşam ezanı ayın başında {first[1]}, sonunda {last[1]}. "
+         f"En erken akşam {short_date(early[0])} günü {early[1]}, en geç {short_date(late[0])} günü {late[1]}."),
+        (f"{n} sabah ezanı (imsak) saat kaçta?",
+         f"{month} ayında {full} için imsak vakti {short_date(imsak[0][0])} günü {imsak[0][1]}, "
+         f"{short_date(imsak[-1][0])} günü {imsak[-1][1]}. Sabah namazı imsak ile güneş doğuşu arasında kılınır."),
+        (f"{n} cuma namazı saat kaçta?",
+         f"Cuma namazı öğle vaktinde kılınır. {month} ayında {full} için öğle vakitleri: {', '.join(fridays)}."),
+        (f"{n} kıble ne tarafta?",
+         f"{full} için kıble, kuzeyden saat yönünde {bearing:.0f}° ({compass(bearing)} yönü)."),
+    ]
+    items.append((f"{n} {RAMADAN_YEAR} Ramazan'ın ilk iftarı saat kaçta?",
+                  f"{RAMADAN_YEAR} Ramazan ayı 8 Şubat Pazartesi başlıyor. {full} için ilk gün sahurun bitişi (imsak) "
+                  f"{ram[0]}, ilk iftar (akşam) {ram[4]}."))
+    return faq(items)
+
+
+def ramadan_faq(name, full, rows):
+    n = loc(name)
+    fasts = [(r["date"], minutes(r["times"][4]) - minutes(r["times"][0])) for r in rows[:RAMADAN_DAYS]]
+    longest, shortest = max(fasts, key=lambda x: x[1]), min(fasts, key=lambda x: x[1])
+    first, last = rows[0]["times"], rows[RAMADAN_DAYS - 1]["times"]
+    return faq([
+        (f"{n} {RAMADAN_YEAR} ilk sahur saat kaçta bitiyor?",
+         f"{full} için Ramazan'ın ilk günü (8 Şubat {RAMADAN_YEAR}) imsak, yani sahurun bitişi {first[0]}."),
+        (f"{n} ilk iftar saat kaçta?",
+         f"{full} için ilk iftar 8 Şubat {RAMADAN_YEAR} akşamı {first[4]}; son iftar "
+         f"{short_date(rows[RAMADAN_DAYS - 1]['date'])} akşamı {last[4]}."),
+        (f"{n} oruç kaç saat sürüyor?",
+         f"{full} için {RAMADAN_YEAR} Ramazan'ında en kısa oruç {short_date(shortest[0])} günü {duration(shortest[1])}, "
+         f"en uzun oruç {short_date(longest[0])} günü {duration(longest[1])} (imsakten iftara)."),
+        (f"{RAMADAN_YEAR} Kadir Gecesi ve Ramazan Bayramı ne zaman?",
+         f"Kadir Gecesi 5 Mart {RAMADAN_YEAR} Cuma akşamı, Ramazan Bayramı'nın ilk günü 9 Mart {RAMADAN_YEAR} Salı."),
+    ])
+
+
+def place_page(p, prov, siblings, first, today, provinces):
     """Province page when prov is None, otherwise a district page of province prov."""
     is_prov = prov is None
     name = p["name"]
@@ -249,6 +349,7 @@ def place_page(p, prov, siblings, first, today):
         links = (f'<section><h2>{e(prov["name"])} ve ilçeleri</h2><ul class="grid">'
                  f'<li><a href="{BASE}{prov["slug"]}/"><b>{e(prov["name"])} merkez</b></a></li>{items}</ul></section>')
 
+    faq_body, faq_head = place_faq(name, full, rows, bearing, month, p["lat"], p["lon"])
     body = f"""<h1>{e(name)} Namaz Vakitleri</h1>
 <p class="lead">{e(full)} için ezan vakitleri. Bugünün vakitleri ve bir sonraki namaza kalan süre aşağıda; ayın tamamı tabloda.</p>
 {hero(full, hero_row["date"], t0)}
@@ -259,8 +360,10 @@ def place_page(p, prov, siblings, first, today):
 <section class="info"><h2>{e(name)} kıble yönü</h2>
 <p>{e(full)} için kıble, kuzeyden saat yönünde <b>{bearing:.0f}°</b> ({compass(bearing)} yönü). Kâbe'ye kuş uçuşu uzaklık yaklaşık <b>{dist:,.0f} km</b>.</p>
 </section>
+{faq_body}
+{nearby_section(p, provinces, p["slug"] if is_prov else prov["slug"], first)}
 {links}"""
-    return path, page(path, title, desc, body, crumbs, today.isoformat())
+    return path, page(path, title, desc, body, crumbs, today.isoformat(), faq_head)
 
 
 def ramadan_page(p, prov, today):
@@ -280,6 +383,7 @@ def ramadan_page(p, prov, today):
     if not is_prov:
         crumbs.append((prov["name"], f"{BASE}{prov['slug']}/"))
     crumbs += [(name, place_path), (f"İmsakiye {RAMADAN_YEAR}", path)]
+    faq_body, faq_head = ramadan_faq(name, full, rows)
     body = f"""<h1>{e(name)} Ramazan İmsakiyesi {RAMADAN_YEAR}</h1>
 <p class="lead">{e(full)} için {RAMADAN_YEAR} Ramazan ayı sahur ve iftar saatleri. Ramazan 8 Şubat {RAMADAN_YEAR} Pazartesi başlıyor
 (ilk sahur 7'yi 8'e bağlayan gece), Kadir Gecesi 5 Mart akşamı, Ramazan Bayramı 9 Mart {RAMADAN_YEAR} Salı.</p>
@@ -293,8 +397,9 @@ def ramadan_page(p, prov, today):
 <p><b>İmsak</b> sütunu sahurun bittiği, orucun başladığı saattir; yemeyi birkaç dakika önce bırakmak ihtiyatlıdır.
 <b>Akşam</b> sütunu iftar saatidir. Teravih namazı yatsı namazından sonra kılınır.</p>
 <p><a href="{place_path}">{e(name)} günlük namaz vakitleri →</a></p>
-</section>"""
-    return path, page(path, title, desc, body, crumbs, today.isoformat())
+</section>
+{faq_body}"""
+    return path, page(path, title, desc, body, crumbs, today.isoformat(), faq_head)
 
 
 def index_page(provinces, today):
@@ -363,23 +468,29 @@ def main():
     wanted = set()
     paths = []
 
-    def emit(result):
+    # The sitemap lists only the core pages (indexes, the 81 provinces and their imsakiye, the other
+    # countries' index pages). A young site with thousands of near-identical pages gets them parked as
+    # "discovered, not indexed"; the district and city pages stay online and are found through links.
+    def emit(result, core=False):
         path, content = result
         write(args.root, path, content)
         wanted.add(path.strip("/"))
-        paths.append(path)
+        if core:
+            paths.append(path)
 
-    emit(index_page(provinces, stamp))
-    emit(ramadan_index(provinces, stamp))
+    emit(index_page(provinces, stamp), core=True)
+    emit(ramadan_index(provinces, stamp), core=True)
     for prov in provinces:
-        emit(place_page(prov, None, None, first, stamp))
-        emit(ramadan_page(prov, None, stamp))
+        emit(place_page(prov, None, None, first, stamp, provinces), core=True)
+        emit(ramadan_page(prov, None, stamp), core=True)
         for d in prov["districts"]:
-            emit(place_page(d, prov, prov["districts"], first, stamp))
+            emit(place_page(d, prov, prov["districts"], first, stamp, provinces))
             emit(ramadan_page(d, prov, stamp))
 
+    intl_index = {f"{BASE}{code}/" for code in intl.LOCALES}
+    intl_index |= {f"{BASE}{code}/{cfg['ram_slug']}/" for code, cfg in intl.LOCALES.items()}
     for result in intl.pages(first, stamp):
-        emit(result)
+        emit(result, core=result[0] in intl_index)
 
     # The app's share link (not in the sitemap: it only redirects to the stores).
     dl_path, dl_html = download.page()
@@ -403,7 +514,7 @@ def main():
     if old != sm:
         with open(sm_path, "w", encoding="utf-8") as f:
             f.write(sm)
-    print(f"{len(paths)} pages for {MONTHS[first.month - 1]} {first.year}")
+    print(f"{len(wanted) - 1} pages for {MONTHS[first.month - 1]} {first.year}, {len(paths)} in the sitemap")
 
 
 if __name__ == "__main__":
