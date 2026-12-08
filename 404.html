@@ -10,6 +10,9 @@
   (function () {
     var m = location.pathname.match(/^\/wordmill\/j\/([A-Za-z0-9]{6})\/?$/i);
     if (m) location.replace("/wordmill/j/?c=" + m[1].toUpperCase() + location.hash);
+    // Duel challenges: /wordmill/d/ID → /wordmill/d/?c=ID.
+    var d = location.pathname.match(/^\/wordmill\/d\/([A-Za-z0-9]{8})\/?$/i);
+    if (d) location.replace("/wordmill/d/?c=" + d[1].toUpperCase() + location.hash);
   })();
 </script>
 <style>
