@@ -15,6 +15,14 @@
             "comment": "League join page: /wordmill/j/?c=CODE (shared) and /wordmill/j/CODE"
           },
           {
+            "/": "/wordmill/d",
+            "comment": "Duel challenge page without the slash"
+          },
+          {
+            "/": "/wordmill/d/*",
+            "comment": "Duel challenge: /wordmill/d/?c=ID (shared) and /wordmill/d/ID"
+          },
+          {
             "/": "/wordmill/",
             "?": {
               "join": "?*"

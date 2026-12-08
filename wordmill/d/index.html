@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wordmill Duel</title>
+<!-- Shared duel challenges: https://labsmugi.github.io/wordmill/d/?c=ID. With the app installed this URL is a
+     Universal Link / App Link and never loads; this page is for friends who don't have Wordmill yet. -->
+<meta name="description" content="Same 16 letters, 60 seconds a round. Accept the challenge in Wordmill.">
+<meta property="og:title" content="I challenge you to a Wordmill Duel!">
+<meta property="og:description" content="Same 16 letters, 60 seconds a round. Can you find more words?">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://labsmugi.github.io/img/wordmill.png">
+<meta property="og:site_name" content="Wordmill">
+<meta name="apple-itunes-app" content="app-id=6829465408">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<main>
+  <img class="logo" src="../../img/wordmill.png" alt="" width="84" height="84">
+  <div class="brand">WORDMILL</div>
+  <section id="invite">
+    <h1 data-t="duelInvited">You've been challenged to a Wordmill Duel!</h1>
+    <p data-t="duelLead">Same 16 letters for both of you, 60 seconds a round. Find more words than your friend.</p>
+    <div class="card">
+      <button class="copy" id="copy" type="button" data-t="copyLink">Copy link</button>
+      <p class="steps" id="steps"></p>
+    </div>
+  </section>
+  <section id="nocode" hidden>
+    <h1 data-t="title">Wordmill: daily word puzzles</h1>
+    <p data-t="duelNoCode">This challenge link is missing its code. Ask your friend to send it again.</p>
+  </section>
+  <div class="stores" id="stores"></div>
+  <a class="open" id="open" href="#" data-t="duelOpen">Already have Wordmill? Open the duel</a>
+  <p class="small"><a href="../">labsmugi.github.io/wordmill</a></p>
+</main>
+<script src="../site.js"></script>
+<script>Wordmill.duel();</script>
+</body>
+</html>
