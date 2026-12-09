@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wordmill Duel</title>
-<!-- Shared duel challenges: https://labsmugi.github.io/wordmill/d/?c=ID. With the app installed this URL is a
+<!-- Shared duel links: https://labsmugi.github.io/wordmill/d/?c=ID (a challenge), ?g=ID (a group duel) and
+     ?daily=<lang> (the Daily Duel). With the app installed this URL is a
      Universal Link / App Link and never loads; this page is for friends who don't have Wordmill yet. -->
-<meta name="description" content="Same 16 letters, 60 seconds a round. Accept the challenge in Wordmill.">
-<meta property="og:title" content="I challenge you to a Wordmill Duel!">
+<meta name="description" content="Same 16 letters, 60 seconds a round. Duel a friend, a whole group or everyone in the Daily Duel.">
+<meta property="og:title" content="Wordmill Duel: same letters, who finds more words?">
 <meta property="og:description" content="Same 16 letters, 60 seconds a round. Can you find more words?">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://labsmugi.github.io/img/wordmill.png">
@@ -20,8 +21,13 @@
   <img class="logo" src="../../img/wordmill.png" alt="" width="84" height="84">
   <div class="brand">WORDMILL</div>
   <section id="invite">
-    <h1 data-t="duelInvited">You've been challenged to a Wordmill Duel!</h1>
-    <p data-t="duelLead">Same 16 letters for both of you, 60 seconds a round. Find more words than your friend.</p>
+    <h1 id="heading" data-t="duelInvited">You've been challenged to a Wordmill Duel!</h1>
+    <p id="lead" data-t="duelLead">Same 16 letters for both of you, 60 seconds a round. Find more words than your friend.</p>
+    <div class="group" id="group" hidden>
+      <p class="meta" id="groupMeta"></p>
+      <div class="label" id="groupTitle"></div>
+      <ol class="standings" id="standings"></ol>
+    </div>
     <div class="card">
       <button class="copy" id="copy" type="button" data-t="copyLink">Copy link</button>
       <p class="steps" id="steps"></p>
